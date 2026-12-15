@@ -10,7 +10,7 @@ The system models an underactuated planar cart–double-pendulum mechanism drive
 
 - **Nonlinear Euler–Lagrange Dynamics:** Full 3-DOF coupled equations of motion including inertia, Coriolis/centrifugal effects, gravity, viscous drag, and joint damping.
 - **Coupled-Output PD Control:** Single-loop continuous-time PD controller acting on a composite position-and-swing feedback signal.
-- **Actuator Saturation:** Control force limited to $[-400,\ 400]\ \text{N}$.
+- **Actuator Saturation:** Control force limited to $`[-400,\ 400]\ \text{N}`$.
 - **Real-Time 2D Animation:** Live MATLAB figure (`System`) rendering the trolley, wheels, hook, payload, cables, and motion trajectories.
 - **Built-in Scopes:** Ready-to-view plots for state responses, control force, and tracking error.
 
@@ -47,44 +47,76 @@ flowchart LR
 
 ### Generalized Coordinates
 
-$$\mathbf{q} = \begin{bmatrix} x \\ \theta_1 \\ \theta_2 \end{bmatrix}$$
+```math
+\mathbf{q} = \begin{bmatrix}
+x \\
+\theta_1 \\
+\theta_2
+\end{bmatrix}
+```
 
-- $x$: horizontal position of the trolley (m)
-- $\theta_1$: swing angle of the first pendulum / hook (rad)
-- $\theta_2$: swing angle of the second pendulum / payload (rad)
+- $`x`$: horizontal position of the trolley (m)
+- $`\theta_1`$: swing angle of the first pendulum / hook (rad)
+- $`\theta_2`$: swing angle of the second pendulum / payload (rad)
 
 ### Equations of Motion
 
 The plant (`MATLAB Function`) solves the nonlinear dynamics:
 
-$$\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} + \mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})\dot{\mathbf{q}} + \mathbf{V}(\mathbf{q})\dot{\mathbf{q}} + \mathbf{G}(\mathbf{q}) = \mathbf{F}$$
+```math
+\mathbf{M}(\mathbf{q})\ddot{\mathbf{q}} + \mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})\dot{\mathbf{q}} + \mathbf{V}(\mathbf{q})\dot{\mathbf{q}} + \mathbf{G}(\mathbf{q}) = \mathbf{F}
+```
 
-where $\mathbf{F} = \begin{bmatrix} f & 0 & 0 \end{bmatrix}^T$, and:
+where $`\mathbf{F} = [f,\ 0,\ 0]^T`$, and:
 
-- **Inertia matrix $\mathbf{M}(\mathbf{q})$:**
-  - $M_{11} = m_0 + m_1 + m_2$
-  - $M_{22} = (m_1 + m_2)l_1^2$, $\quad M_{33} = m_2 l_2^2$
-  - $M_{12} = M_{21} = (m_1 + m_2)l_1 \cos\theta_1$
-  - $M_{13} = M_{31} = m_2 l_2 \cos\theta_2$
-  - $M_{23} = M_{32} = m_2 l_1 l_2 \cos(\theta_1 - \theta_2)$
-- **Coriolis/centrifugal matrix $\mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})$:**
-  - $C_{12} = -(m_1 + m_2)l_1 \dot{\theta}_1 \sin\theta_1$, $\quad C_{13} = -m_2 l_2 \dot{\theta}_2 \sin\theta_2$
-  - $C_{23} = -m_2 l_1 l_2 \dot{\theta}_2 \sin(\theta_1 - \theta_2)$, $\quad C_{32} = -m_2 l_1 l_2 \dot{\theta}_1 \sin(\theta_1 - \theta_2)$
-- **Gravity vector $\mathbf{G}(\mathbf{q})$:**
-  $$\mathbf{G}(\mathbf{q}) = \begin{bmatrix} 0 \\ (m_1 + m_2) g l_1 \sin\theta_1 \\ m_2 g l_2 \sin\theta_2 \end{bmatrix}$$
-- **Damping matrix $\mathbf{V}(\mathbf{q})$:** Incorporates both viscous damping $\eta_v$ and joint damping $\eta_j$.
+**Inertia matrix** $`\mathbf{M}(\mathbf{q})`$:
+
+```math
+\begin{aligned}
+M_{11} &= m_0 + m_1 + m_2 \\
+M_{22} &= (m_1 + m_2)l_1^2, \qquad M_{33} = m_2 l_2^2 \\
+M_{12} &= M_{21} = (m_1 + m_2)l_1 \cos\theta_1 \\
+M_{13} &= M_{31} = m_2 l_2 \cos\theta_2 \\
+M_{23} &= M_{32} = m_2 l_1 l_2 \cos(\theta_1 - \theta_2)
+\end{aligned}
+```
+
+**Coriolis / centrifugal matrix** $`\mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})`$:
+
+```math
+\begin{aligned}
+C_{12} &= -(m_1 + m_2)l_1 \dot{\theta}_1 \sin\theta_1, & C_{13} &= -m_2 l_2 \dot{\theta}_2 \sin\theta_2 \\
+C_{23} &= -m_2 l_1 l_2 \dot{\theta}_2 \sin(\theta_1 - \theta_2), & C_{32} &= -m_2 l_1 l_2 \dot{\theta}_1 \sin(\theta_1 - \theta_2)
+\end{aligned}
+```
+
+**Gravity vector** $`\mathbf{G}(\mathbf{q})`$:
+
+```math
+\mathbf{G}(\mathbf{q}) = \begin{bmatrix}
+0 \\
+(m_1 + m_2) g l_1 \sin\theta_1 \\
+m_2 g l_2 \sin\theta_2
+\end{bmatrix}
+```
+
+**Damping matrix** $`\mathbf{V}(\mathbf{q})`$: Incorporates both viscous damping $`\eta_v`$ and joint damping $`\eta_j`$.
 
 ### Coupled Feedback & PD Control Law
 
 The feedback block (`MATLAB Function1`) computes the coupled output signal:
 
-$$y = x + a\left(b\sin\theta_1 + \sin\theta_2\right), \qquad b = \frac{(m_1 + m_2)l_1}{m_2 l_2}$$
+```math
+y = x + a\left(b\sin\theta_1 + \sin\theta_2\right), \qquad b = \frac{(m_1 + m_2)l_1}{m_2 l_2}
+```
 
-The tracking error $e = x_{\text{ref}} - y$ is fed into a parallel continuous-time PD controller (with derivative filter coefficient $N$):
+The tracking error $`e = x_{\text{ref}} - y`$ is fed into a parallel continuous-time PD controller (with derivative filter coefficient $`N`$):
 
-$$u(s) = \left(K_p + K_d \frac{N}{1 + N/s}\right) E(s)$$
+```math
+u(s) = \left(K_p + K_d \frac{N}{1 + N/s}\right) E(s)
+```
 
-followed by force saturation $f = \operatorname{sat}_{[-400,\ 400]}(u)$.
+followed by force saturation $`f = \operatorname{sat}_{[-400,\ 400]}(u)`$.
 
 ## Default Parameters
 
@@ -95,10 +127,10 @@ followed by force saturation $f = \operatorname{sat}_{[-400,\ 400]}(u)$.
 | | `m2` | `20` | Second pendulum / payload mass (kg) |
 | | `l1` | `1.5` | First cable length (m) |
 | | `l2` | `0.5` | Second cable length (m) |
-| | `g` | `9.8` | Gravitational acceleration ($\text{m/s}^2$) |
+| | `g` | `9.8` | Gravitational acceleration ($`\text{m/s}^2`$) |
 | **Damping** | `eta_v` | `0.05` | Viscous damping coefficient |
 | | `eta_j` | `0.02` | Joint damping coefficient |
-| **Control** | `bplace` | `25` | Target trolley position $x_{\text{ref}}$ (m) |
+| **Control** | `bplace` | `25` | Target trolley position $`x_{\text{ref}}`$ (m) |
 | | `Constant` (`a`) | `-1.5` | Swing coupling gain |
 | | `PID Controller` | `P = 7`, `I = 0`, `D = 30.48`, `N = 1000` | Continuous-time parallel PD gains |
 | | `fmax1` | `[-400, 400]` | Control force saturation limits (N) |
@@ -126,9 +158,9 @@ followed by force saturation $f = \operatorname{sat}_{[-400,\ 400]}(u)$.
 3. Click **Run** in Simulink (or run `sim('tu_che2')` from the MATLAB Command Window).
 4. Observe the results:
    - **Figure `System`**: Real-time 2D animation of the trolley, hook, payload, and their trajectories.
-   - **`Scope`**: System states $[x,\ \theta_1,\ \theta_2]^T$ over time.
-   - **`Scope1`**: Saturated control force $f(t)$.
-   - **`Scope2`**: Coupled tracking error $e(t)$.
+   - **`Scope`**: System states $`[x,\ \theta_1,\ \theta_2]^T`$ over time.
+   - **`Scope1`**: Saturated control force $`f(t)`$.
+   - **`Scope2`**: Coupled tracking error $`e(t)`$.
 
 ## Customization
 
