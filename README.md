@@ -18,7 +18,7 @@ The system models an underactuated planar cart–double-pendulum mechanism drive
 
 ```text
 Simple-simulation-and-PD-control-for-double-pendulum/
-├── tu_che2.slx    # Main Simulink model (dynamics, PD controller, scopes, 2D animation)
+├── can_truc.slx   # Main Simulink model (dynamics, PD controller, scopes, 2D animation)
 └── README.md
 ```
 
@@ -153,9 +153,9 @@ followed by force saturation $`f = \operatorname{sat}_{[-400,\ 400]}(u)`$.
    ```
 2. Open MATLAB and load the Simulink model:
    ```matlab
-   open_system('tu_che2.slx')
+   open_system('can_truc.slx')
    ```
-3. Click **Run** in Simulink (or run `sim('tu_che2')` from the MATLAB Command Window).
+3. Click **Run** in Simulink (or run `sim('can_truc')` from the MATLAB Command Window).
 4. Observe the results:
    - **Figure `System`**: Real-time 2D animation of the trolley, hook, payload, and their trajectories.
    - **`Scope`**: System states $`[x,\ \theta_1,\ \theta_2]^T`$ over time.
